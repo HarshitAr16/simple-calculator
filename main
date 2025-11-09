@@ -1,0 +1,99 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+import math
+
+class CalculatorApp:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("High-End Scientific Calculator")
+        self.root.geometry("400x550")
+        self.root.config(bg="#1e1e1e")
+
+        self.expression = ""
+        self.create_widgets()
+
+    def create_widgets(self):
+        # Display box
+        self.display = tk.Entry(self.root, font=("Consolas", 24), bg="#2e2e2e", fg="white",
+                                border=0, justify="right", insertbackground="white")
+        self.display.pack(fill="x", padx=10, pady=20, ipady=10)
+        self.display.insert(0, "0")
+
+        # Buttons layout
+        buttons = [
+            ["(", ")", "C", "⌫"],
+            ["sin", "cos", "tan", "/"],
+            ["7", "8", "9", "*"],
+            ["4", "5", "6", "-"],
+            ["1", "2", "3", "+"],
+            ["0", ".", "√", "="]
+        ]
+
+        frame = tk.Frame(self.root, bg="#1e1e1e")
+        frame.pack(expand=True, fill="both")
+
+        for r, row in enumerate(buttons):
+            for c, char in enumerate(row):
+                b = tk.Button(frame, text=char, font=("Segoe UI", 14, "bold"),
+                              bg="#3a3a3a", fg="white", activebackground="#505050",
+                              relief="flat", command=lambda ch=char: self.on_click(ch))
+                b.grid(row=r, column=c, sticky="nsew", padx=3, pady=3)
+
+        for i in range(4):
+            frame.columnconfigure(i, weight=1)
+        for i in range(len(buttons)):
+            frame.rowconfigure(i, weight=1)
+
+        # Keyboard support
+        self.root.bind("<Return>", lambda e: self.evaluate())
+        self.root.bind("<BackSpace>", lambda e: self.backspace())
+        for key in "0123456789+-*/().":
+            self.root.bind(key, lambda e, ch=key: self.append(ch))
+
+    def append(self, value):
+        if self.display.get() == "0":
+            self.display.delete(0, tk.END)
+        self.display.insert(tk.END, value)
+        self.expression = self.display.get()
+
+    def on_click(self, char):
+        if char == "C":
+            self.display.delete(0, tk.END)
+            self.display.insert(0, "0")
+            self.expression = ""
+        elif char == "⌫":
+            self.backspace()
+        elif char == "=":
+            self.evaluate()
+        elif char == "√":
+            self.display.insert(tk.END, "math.sqrt(")
+            self.expression = self.display.get()
+        elif char in ("sin", "cos", "tan"):
+            self.display.insert(tk.END, f"math.{char}(math.radians(")
+            self.expression = self.display.get()
+        else:
+            self.append(char)
+
+    def backspace(self):
+        current = self.display.get()
+        self.display.delete(len(current) - 1, tk.END)
+        if not self.display.get():
+            self.display.insert(0, "0")
+
+    def evaluate(self):
+        try:
+            expr = self.display.get().replace("√", "math.sqrt")
+            result = eval(expr, {"__builtins__": None, "math": math})
+            self.display.delete(0, tk.END)
+            self.display.insert(0, str(round(result, 10)))
+            self.expression = str(result)
+        except Exception:
+            messagebox.showerror("Error", "Invalid Expression")
+            self.display.delete(0, tk.END)
+            self.display.insert(0, "0")
+            self.expression = ""
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = CalculatorApp(root)
+    root.mainloop()
